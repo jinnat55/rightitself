@@ -17,7 +17,7 @@ A small robot that lands upside down can end its mission. Whether it can get up 
 - **Finds every resting pose** of a domed shell, a box, or your own STL file.
 - **Gives the energy to escape** each trap (mass x gravity x extra height), for Earth, Mars or the Moon.
 - **Draws the hill** the centre of mass must climb as the body rolls; drag along it to roll the model.
-- **Fixes the shape:** tries changes from smallest to largest and keeps the first that leaves only the belly-down pose, even with the weight 2% out of place.
+- **Fixes the shape:** tries changes from smallest to largest and keeps the first that leaves only the belly-down pose, even with the weight out of place by 1% of the body width.
 - **Throws it** in a rigid-body simulation to see where real tumbles end.
 
 ![The same rover after the fix](docs/fixed.png)
