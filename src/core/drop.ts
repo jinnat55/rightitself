@@ -15,8 +15,9 @@ export interface DropOptions {
   friction?: number;
   spin?: number;         // largest initial spin, rad/s
   seed?: number;
+  record?: boolean;      // keep the path of the first throw, 60 frames a second
 }
-export interface DropResult { counts: number[]; unsettled: number; trials: number }
+export interface DropResult { counts: number[]; unsettled: number; trials: number; path: number[][] /* x,y,z (metres), qx,qy,qz,qw */ }
 
 /** Small seeded generator so a run can be repeated exactly. */
 export function random(seed: number) {
@@ -31,7 +32,8 @@ function invert(m: number[]) {
 }
 
 export function drop(hull: Hull, props: MassProps, com: Vec3, poses: Pose[], opt: DropOptions = {}): DropResult {
-  const { trials = 200, height = 0.3, unit = 0.1, restitution = 0.3, friction = 0.5, spin = 8, seed = 1 } = opt;
+  const { trials = 200, height = 0.3, unit = 0.1, restitution = 0.3, friction = 0.5, spin = 8, seed = 1, record = false } = opt;
+  const path: number[][] = [];
   const g = 9.81, rnd = random(seed);
   // Body-frame vertices and inertia about the chosen centre of mass, in metres.
   const verts = hull.around.flatMap((e, i) => e.length ? [hull.points[i]] : []).map(p => [(p[0] - com[0]) * unit, (p[1] - com[1]) * unit, (p[2] - com[2]) * unit]);
@@ -52,7 +54,7 @@ export function drop(hull: Hull, props: MassProps, com: Vec3, poses: Pose[], opt
     let y = height, vx = 0, vy = 0, vz = 0;
     let ox = (rnd() - 0.5) * 2 * spin, oy = (rnd() - 0.5) * 2 * spin, oz = (rnd() - 0.5) * 2 * spin;
     const R = [1, 0, 0, 0, 1, 0, 0, 0, 1], J = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-    let quiet = 0, step = 0;
+    let quiet = 0, step = 0, x = 0, z = 0, shown = 0;
     const max = Math.ceil(10 / dt);
     for (; step < max && quiet < 0.4 / dt; step++) {
       R[0] = 1 - 2 * (qy * qy + qz * qz); R[1] = 2 * (qx * qy - qz * qw); R[2] = 2 * (qx * qz + qy * qw);
@@ -99,7 +101,8 @@ export function drop(hull: Hull, props: MassProps, com: Vec3, poses: Pose[], opt
         y += Math.max(0, -(y + low) - 0.01 * size) * 0.2;      // ease out of the floor
         ox *= 1 - 1.5 * dt; oy *= 1 - 1.5 * dt; oz *= 1 - 1.5 * dt;   // rolling resistance
       }
-      y += vy * dt;
+      y += vy * dt; x += vx * dt; z += vz * dt;
+      if (record && trial === 0 && step * dt >= shown) { path.push([x, y, z, qx, qy, qz, qw]); shown += 1 / 60; }
       const nx = qx + 0.5 * dt * (ox * qw + oy * qz - oz * qy), ny = qy + 0.5 * dt * (oy * qw + oz * qx - ox * qz);
       const nz = qz + 0.5 * dt * (oz * qw + ox * qy - oy * qx), nw = qw + 0.5 * dt * (-ox * qx - oy * qy - oz * qz);
       const l = Math.hypot(nx, ny, nz, nw); qx = nx / l; qy = ny / l; qz = nz / l; qw = nw / l;
@@ -113,5 +116,5 @@ export function drop(hull: Hull, props: MassProps, com: Vec3, poses: Pose[], opt
     poses.forEach((p, i) => { const c = p.down[0] * down[0] + p.down[1] * down[1] + p.down[2] * down[2]; if (c > q) { q = c; best = i; } });
     counts[best]++;
   }
-  return { counts, unsettled, trials };
+  return { counts, unsettled, trials, path };
 }

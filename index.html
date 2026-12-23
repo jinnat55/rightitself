@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RightItself: will your robot get back up?</title>
+  <meta name="description" content="Find every pose a small robot or lander can get stuck in, the energy needed to get out, and a shape change that fixes it." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 23C3 12 9 6 16 6s13 6 13 17z' fill='%23ef8a2c'/%3E%3Crect x='3' y='23' width='26' height='4' rx='2' fill='%2314233b'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <header>
+    <h1>RightItself</h1>
+    <p>Knock your robot over. Will it get back up?</p>
+    <button id="aboutOpen" class="link">How it works, and where it is wrong</button>
+  </header>
+
+  <aside id="design" aria-label="Your design">
+    <h2>Your body shape</h2>
+    <div class="choices" id="presets" role="group" aria-label="Shape">
+      <button data-preset="rover">Domed rover</button>
+      <button data-preset="box">Box probe</button>
+      <button data-preset="tortoise">Tortoise shell</button>
+      <label class="file">Load an STL<input type="file" id="stl" accept=".stl" /></label>
+    </div>
+    <p id="stlNote" class="note" hidden></p>
+    <div id="shapeSliders"></div>
+    <label class="slider"><span>Weight added low in the belly</span><output></output><input type="range" id="ballast" min="0" max="0.7" step="0.01" /></label>
+
+    <h2>Real size</h2>
+    <label class="slider"><span>Width</span><output></output><input type="range" id="width" min="4" max="100" step="1" value="20" /></label>
+    <label class="slider"><span>Mass</span><output></output><input type="range" id="mass" min="20" max="5000" step="10" value="400" /></label>
+    <div class="segments" id="gravity" role="group" aria-label="Gravity">
+      <button data-g="9.81" data-name="Earth">Earth</button><button data-g="3.72" data-name="Mars">Mars</button><button data-g="1.62" data-name="Moon">Moon</button>
+    </div>
+  </aside>
+
+  <main>
+    <div id="stage"><canvas id="view" aria-label="3D view of your body on the floor. Drag to orbit."></canvas>
+      <div id="verdict" role="status" aria-live="polite"><strong id="headline">Checking every pose</strong><span id="subline"></span></div>
+      <p id="hint">Drag to look around</p>
+    </div>
+    <section id="landscape" aria-label="Rolling landscape">
+      <div class="bar">
+        <h2>The hill it has to climb as it rolls over</h2>
+        <div class="segments" id="axis" role="group" aria-label="Roll direction"><button data-axis="side">Side to side</button><button data-axis="end">End over end</button></div>
+      </div>
+      <svg id="profile" viewBox="0 0 1000 140" preserveAspectRatio="none" role="slider" tabindex="0" aria-label="Roll angle" aria-valuemin="-180" aria-valuemax="180"></svg>
+      <div class="ticks"><span>on its back</span><span>on its side</span><span>belly down</span><span>on its side</span><span>on its back</span></div>
+    </section>
+  </main>
+
+  <aside id="results" aria-label="Results">
+    <div class="actions">
+      <button id="fix" class="primary">Fix the shape</button>
+      <button id="throw">Throw it once</button>
+      <button id="drops">Throw it 300 times</button>
+    </div>
+    <p id="message" class="note" role="status" aria-live="polite"></p>
+    <h2>Where it can come to rest</h2>
+    <ul id="poses"></ul>
+    <p class="note" id="footnote">Percentages show where random starting angles roll to if it is set down gently. A real throw has momentum, so use the throw test too.</p>
+  </aside>
+
+  <dialog id="about">
+    <h2>How it works</h2>
+    <p>For a solid on flat ground, the height of its centre of mass depends only on which way it is turned. Every dip in that height is a place it can rest. A dip that is not belly-down is a trap, and the lowest pass out of it is the least energy a motor, tail or flipper must supply: mass × gravity × extra height.</p>
+    <p>RightItself finds the dips and passes exactly on the outer hull of your shape. No grid and no AI model is involved in that step. “Fix the shape” tries changes from the smallest to the largest and keeps the first that leaves only the belly-down pose, even with the weight 2% out of place.</p>
+    <h2>Checked against real throws</h2>
+    <p>A 13 × 20 × 23 mm block, share of landings on its two largest faces:</p>
+    <table>
+      <tr><th></th><th>Gentle throw</th><th>1 m drop</th></tr>
+      <tr><td>Resting-pose geometry</td><td colspan="2">52.1%</td></tr>
+      <tr><td>Our throw simulation</td><td>about 63% (3 cm)</td><td>about 77%</td></tr>
+      <tr><td>Published experiments</td><td>63.6% (dice cup)</td><td>86.0%</td></tr>
+    </table>
+    <p>So geometry alone under-predicts the large faces, and the simulation gets the direction right but still falls short for hard drops. Its bounce (0.3) and friction (0.5) are assumed, not measured, and results move by several points when you change them.</p>
+    <h2>What it does not cover</h2>
+    <ul>
+      <li>Flat, hard ground only. No slopes, rocks or soft soil.</li>
+      <li>One rigid body. Legs, wheels and flaps are not modelled as moving parts.</li>
+      <li>Uniform density plus added belly weight. Measure your real centre of mass.</li>
+      <li>A design tool for early ideas, not a flight or safety certificate.</li>
+    </ul>
+    <h2>Built on</h2>
+    <ul>
+      <li><a href="https://arxiv.org/abs/1302.3925">Riemer, Stoyan and Obreschkow, “Cuboidal dice and Gibbs distributions”</a> (the throw data)</li>
+      <li><a href="https://research.adobe.com/publication/putting-rigid-bodies-to-rest">Baktash and others, “Putting rigid bodies to rest”, SIGGRAPH 2025</a></li>
+      <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2562404">Domokos and Várkonyi on how turtles right themselves</a></li>
+      <li><a href="https://playcanvas.com/">PlayCanvas</a> for 3D and <a href="https://github.com/mauriciopoppe/quickhull3d">quickhull3d</a> for hulls</li>
+    </ul>
+    <form method="dialog"><button class="primary">Close</button></form>
+  </dialog>
+  <script type="module" src="/src/ui/main.ts"></script>
+</body>
+</html>
